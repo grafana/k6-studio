@@ -1,6 +1,6 @@
-const { execSync } = require('child_process')
+const { execFileSync, execSync } = require('child_process')
 const { createHash } = require('crypto')
-const { existsSync, readFileSync } = require('fs')
+const { existsSync, readFileSync, renameSync, rmSync } = require('fs')
 const { join } = require('path')
 
 // To update to a new k6 version, run: node scripts/update-k6-version.js <version>
@@ -100,14 +100,18 @@ const getWindowsK6Binary = () => {
 
   verifyChecksum(localFile, archiveName)
 
-  execSync(
-    `Expand-Archive -Path "${localFile}" -DestinationPath "." ; ` +
-      `${K6_PATH_WIN_AMD}\\k6.exe version ; ` +
-      `Move-Item -Path "${K6_PATH_WIN_AMD}\\k6.exe" -Destination resources\\win\\x86_64 ; ` +
-      `del ${localFile} ; ` +
-      `Remove-Item -Path "${K6_PATH_WIN_AMD}" -Recurse`,
-    { shell: 'powershell.exe' }
-  )
+  // Expand-Archive breaks when Windows PowerShell inherits PowerShell 7's module
+  // path. The full tar.exe path skips Git's GNU tar, which can't read zip files.
+  execFileSync(join(process.env.SystemRoot, 'System32', 'tar.exe'), [
+    '-xf',
+    localFile,
+  ])
+
+  const k6Binary = join(K6_PATH_WIN_AMD, 'k6.exe')
+  execFileSync(k6Binary, ['version'])
+  renameSync(k6Binary, join('resources', 'win', 'x86_64', 'k6.exe'))
+  rmSync(localFile)
+  rmSync(K6_PATH_WIN_AMD, { recursive: true })
 }
 
 const getLinuxK6Binary = () => {
