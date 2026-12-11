@@ -13,12 +13,16 @@ overrides:
   'esbuild': '^0.28.0'
   'nan': '^2.25.0'
   'basic-ftp': '^6.2.1'
-  'tar': '^7.5.21'
-  'dompurify': '^3.4.17'
+  'tar': '^7.5.24'
+  'dompurify': '^3.5.1'
   # CVE-2025-71330 requires the patched appdmg API below.
   'appdmg>image-size': '^2.0.3'
   'source-map-js': '^1.2.2'
   'tinypool': '^2.1.2'
+
+  # Bump each cross-spawn major separately, so execa@1 stays on 6.x.
+  'cross-spawn@^6': '^6.0.10'
+  'cross-spawn@^7': '^7.1.2'
 
   # GHSA-jmr9-qjv8-65gv has no extract-zip fix. These consumers only use dir.
   '@electron/packager>extract-zip': 'npm:@electron-internal/extract-zip@1.0.5'
