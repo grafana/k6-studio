@@ -66,7 +66,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - id: get-secrets
-        uses: grafana/shared-workflows/actions/get-vault-secrets@a53fc80bc30b0a16a262520465db899fa3af08b7 # get-vault-secrets/v1.3.2
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
           repo_secrets: |
             APPLE_CERTIFICATE_P12=apple-certificates:APPLE_CERTIFICATE_P12
@@ -79,6 +79,10 @@ jobs:
 
       - name: setup macos keychain
         if: startsWith(matrix.platform, 'macos-')
+        env:
+          APPLE_API_KEY: ${{ fromJSON(steps.get-secrets.outputs.secrets).APPLE_API_KEY }}
+          APPLE_CERTIFICATE_P12: ${{ fromJSON(steps.get-secrets.outputs.secrets).APPLE_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ fromJSON(steps.get-secrets.outputs.secrets).CERTIFICATE_PASSWORD }}
         run: |
           echo "$APPLE_API_KEY" > ./apple_api_key.p8
           printf '%s' "$APPLE_CERTIFICATE_P12" | base64 --decode > certificate.p12
@@ -95,10 +99,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # apple notarization
           APPLE_API_KEY: ./apple_api_key.p8
+          APPLE_API_KEY_ID: ${{ fromJSON(steps.get-secrets.outputs.secrets).APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ fromJSON(steps.get-secrets.outputs.secrets).APPLE_API_ISSUER }}
           # sentry integration
           # sentry vite plugin integration during build
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_DSN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_AUTH_TOKEN }}
         run: |
           pnpm run publish
 
@@ -109,19 +117,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # apple notarization
           APPLE_API_KEY: ./apple_api_key.p8
+          APPLE_API_KEY_ID: ${{ fromJSON(steps.get-secrets.outputs.secrets).APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ fromJSON(steps.get-secrets.outputs.secrets).APPLE_API_ISSUER }}
           # sentry integration
           # sentry vite plugin integration during build
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_DSN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_AUTH_TOKEN }}
         run: |
           pnpm run publish --arch=x64
 
       - name: Get azure secrets
         id: get-azure-secrets
-        uses: grafana/shared-workflows/actions/get-vault-secrets@a53fc80bc30b0a16a262520465db899fa3af08b7 # get-vault-secrets/v1.3.2
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         if: startsWith(matrix.platform, 'windows-')
         with:
-          export_env: false
           repo_secrets: |
             client-id=azure-trusted-signing:client-id
             subscription-id=azure-trusted-signing:subscription-id
@@ -131,10 +142,9 @@ jobs:
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         if: startsWith(matrix.platform, 'windows-')
         with:
-          client-id: ${{ fromJSON(steps.get-azure-secrets.outputs.secrets).client-id }}
-          subscription-id: ${{
-            fromJSON(steps.get-azure-secrets.outputs.secrets).subscription-id }}
-          tenant-id: ${{ fromJSON(steps.get-azure-secrets.outputs.secrets).tenant-id }}
+          client-id: ${{ fromJSON(steps.get-azure-secrets.outputs.secrets || '{}').client-id }}
+          subscription-id: ${{ fromJSON(steps.get-azure-secrets.outputs.secrets || '{}').subscription-id }}
+          tenant-id: ${{ fromJSON(steps.get-azure-secrets.outputs.secrets || '{}').tenant-id }}
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@2016bd2012dba4e32de620c46fe006a3ac9f0602 # v5.0.1
@@ -174,6 +184,8 @@ jobs:
           # sentry vite plugin integration during build
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_DSN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_AUTH_TOKEN }}
         run: pnpm run publish
 
       - name: publish Linux
@@ -185,6 +197,8 @@ jobs:
           # sentry vite plugin integration during build
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_DSN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ fromJSON(steps.get-secrets.outputs.secrets).SENTRY_AUTH_TOKEN }}
         run: |
           sudo apt install -y rpm
 
