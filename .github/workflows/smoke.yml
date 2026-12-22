@@ -63,7 +63,7 @@ jobs:
       - name: setup node
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: 24.11
+          node-version: 24.15
           cache: 'pnpm'
 
       # postinstall downloads the k6 binary; the proxy binary is committed.
