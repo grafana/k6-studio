@@ -18,6 +18,8 @@ overrides:
   # CVE-2025-71330 requires the patched appdmg API below.
   'appdmg>image-size': '^2.0.3'
   'source-map-js': '^1.2.2'
+  # CVE-2026-133245. jsdom pins parse5 7 and only the tests use it.
+  'jsdom>parse5': '^8.1.1'
   'tinypool': '^2.1.2'
 
   # Bump each cross-spawn major separately, so execa@1 stays on 6.x.
