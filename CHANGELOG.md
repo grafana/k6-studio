@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.1.4](https://github.com/grafana/k6-studio/compare/v2.1.3...v2.1.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* Extract the Windows k6 binary without PowerShell ([#1408](https://github.com/grafana/k6-studio/issues/1408)) ([d22c436](https://github.com/grafana/k6-studio/commit/d22c4367387c8b2631d5119348a70e5ff92cbaf7))
+* Patch 21 high CVEs in tar ([#1414](https://github.com/grafana/k6-studio/issues/1414)) ([8453fbc](https://github.com/grafana/k6-studio/commit/8453fbc384fd97a691ecdb56bf58ddf93e48530e))
+* Patch cross-spawn, react-router and dompurify CVEs and one tar CVE ([#1409](https://github.com/grafana/k6-studio/issues/1409)) ([32274ac](https://github.com/grafana/k6-studio/commit/32274ac81276a50cacc85d733b462204627bc7c6))
+* **security/critical/:** update dependency vite to v8.1.7 [security] ([#1411](https://github.com/grafana/k6-studio/issues/1411)) ([7ee20ec](https://github.com/grafana/k6-studio/commit/7ee20ec173a20e949fe5034a6ff39cce03022188))
+* **security/high/:** update dependency papaparse to v5.7.1 [security] ([#1412](https://github.com/grafana/k6-studio/issues/1412)) ([99f2908](https://github.com/grafana/k6-studio/commit/99f2908fd3b8457a3dd945f9ebc91c8cd72538a4))
+* **security/high/:** update dependency plist to v5 [security] ([#1413](https://github.com/grafana/k6-studio/issues/1413)) ([63c0e74](https://github.com/grafana/k6-studio/commit/63c0e741630667ab27646670314680f97a068bc6))
+* **security/high/:** update dependency ws to v8.23.0 [security] ([#1407](https://github.com/grafana/k6-studio/issues/1407)) ([e9d5be8](https://github.com/grafana/k6-studio/commit/e9d5be802236e0f811bb459245d348a049f78733))
+* **security/low/:** update dependency node-forge to v1.4.4 [security] ([#1406](https://github.com/grafana/k6-studio/issues/1406)) ([579ca39](https://github.com/grafana/k6-studio/commit/579ca392ff28c8f2f7c4713fafeb24316503907c))
+
+
+### Internal Changes
+
+* Add k6-cloud-maintainers as code owners ([#1416](https://github.com/grafana/k6-studio/issues/1416)) ([1a69339](https://github.com/grafana/k6-studio/commit/1a6933987b0384c31d43f5dec699ad6ac49951d1))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#1376](https://github.com/grafana/k6-studio/issues/1376)) ([aeec401](https://github.com/grafana/k6-studio/commit/aeec4016aa0acadf8b7073964da138a2af89eec1))
+
+
+### Continuous Integration
+
+* migrate get-vault-secrets to v2.2.1 ([#1410](https://github.com/grafana/k6-studio/issues/1410)) ([194f8bc](https://github.com/grafana/k6-studio/commit/194f8bcf7f620d450df87c88ac0f7a0625a3388b))
+
 ## [2.1.3](https://github.com/grafana/k6-studio/compare/v2.1.2...v2.1.3) (2026-11-12)
 
 
