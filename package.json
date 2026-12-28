@@ -144,7 +144,7 @@
     "lucide-react": "1.14.0",
     "monaco-editor": "0.55.1",
     "nanoid": "5.1.16",
-    "node-forge": "1.4.4",
+    "node-forge": "1.5.0",
     "openid-client": "6.8.4",
     "papaparse": "5.7.1",
     "pathe": "2.0.3",
