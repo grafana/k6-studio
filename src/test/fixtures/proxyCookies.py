@@ -15,6 +15,7 @@ def running():
         "different": ["sid=response; Path=/; HttpOnly"],
         "duplicates": ["sid=first; Path=/", "sid=second; Path=/admin; Secure"],
         "empty": ["sid=; Max-Age=0; Path=/"],
+        "valueless": ["flag; Path=/"],
         "absent": [],
     }
     results = {}

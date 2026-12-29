@@ -70,6 +70,11 @@ describe('Proxy response cookie serialization', () => {
       cookies: [['sid', '']],
       headers: ['sid=; Max-Age=0; Path=/'],
     },
+    {
+      name: 'valueless',
+      cookies: [['flag', '']],
+      headers: ['flag; Path=/'],
+    },
     { name: 'absent', cookies: [], headers: [] },
   ])('serializes $name response cookies', ({ name, cookies, headers }) => {
     expect(results[name]).toEqual({

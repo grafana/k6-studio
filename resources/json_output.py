@@ -122,7 +122,8 @@ def flow_to_json(flow: mitmproxy.flow.Flow) -> dict:
                 "timestampEnd": flow.response.timestamp_end,
                 "content": content,
                 "cookies": tuple(
-                    (name, value)
+                    # mitmproxy returns None for a cookie without "=".
+                    (name, value or "")
                     for name, (value, _) in flow.response.cookies.items(True)
                 ),
             }
