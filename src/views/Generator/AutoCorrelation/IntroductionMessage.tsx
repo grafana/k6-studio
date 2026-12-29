@@ -10,6 +10,7 @@ import { useState } from 'react'
 
 import grotIllustration from '@/assets/grot-magic.svg'
 import { CONNECT_COPY } from '@/components/Assistant/connectCopy'
+import { StackWakePrompt } from '@/components/Assistant/StackWakePrompt'
 import { GrafanaIcon } from '@/components/icons/GrafanaIcon'
 import { GrafanaCloudSignIn } from '@/components/Profile/GrafanaCloudSignIn'
 import type { AssistantConnection } from '@/handlers/ai/a2a/types'
@@ -124,7 +125,7 @@ function AssistantAuthStatus({
   connectError,
 }: AssistantAuthStatusProps) {
   const isConnected = connection === 'connected'
-  const { isStackReady } = useStackHealth(isConnected)
+  const { isStackReady, captchaUrl } = useStackHealth(isConnected)
 
   if (isLoading) {
     return (
@@ -178,6 +179,10 @@ function AssistantAuthStatus({
         )}
       </>
     )
+  }
+
+  if (captchaUrl) {
+    return <StackWakePrompt url={captchaUrl} />
   }
 
   if (!isStackReady) {

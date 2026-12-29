@@ -1,20 +1,24 @@
 import { EventType } from '@rrweb/types'
 import { record } from 'rrweb'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { parseReplayEvent } from '../../rrweb'
 import { BrowserReplayEvent } from '../../schema'
 
 vi.mock('rrweb', () => ({
-  record: vi.fn(),
+  record: Object.assign(vi.fn(), {
+    mirror: { getId: vi.fn(() => -1) },
+  }),
 }))
 
 interface ReplayGlobals {
   __K6_SESSION_REPLAY_TRACKING_SERVER_URL__?: string | null
+  __K6_REPLAY_PAGE_ID__?: string
   __K6_DRAIN_EVENTS__?: Window['__K6_DRAIN_EVENTS__']
 }
 
 const replayWindow = window as ReplayGlobals
+let restoreMessageListeners = () => {}
 
 async function importReplayScript() {
   vi.resetModules()
@@ -94,10 +98,23 @@ function createEvent(timestamp: number, data: unknown = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  const addEventListener = vi.spyOn(window, 'addEventListener')
+  restoreMessageListeners = () => {
+    addEventListener.mock.calls
+      .filter(([type]) => type === 'message')
+      .forEach(([, listener]) => {
+        window.removeEventListener('message', listener as EventListener)
+      })
+    addEventListener.mockRestore()
+    delete window.__K6_REPLAY_OWNER_READY__
+  }
 
   delete replayWindow.__K6_DRAIN_EVENTS__
+  delete replayWindow.__K6_REPLAY_PAGE_ID__
   replayWindow.__K6_SESSION_REPLAY_TRACKING_SERVER_URL__ = 'http://localhost:0'
 })
+
+afterEach(() => restoreMessageListeners())
 
 describe('session replay in-page script', () => {
   it('exposes a drain function returning the page-start event as JSON', async () => {
@@ -243,6 +260,120 @@ describe('session replay in-page script', () => {
     expect(getRecordOptions().recordAfter).toBe('DOMContentLoaded')
   })
 
+  it('enables rrweb cross-origin iframe recording in the top frame', async () => {
+    await importReplayScript()
+
+    expect(getRecordOptions().recordCrossOriginIframes).toBe(true)
+  })
+
+  it('starts child recording only after its parent grants the owner frame', async () => {
+    const parentDescriptor = Object.getOwnPropertyDescriptor(window, 'parent')
+    let requestedToken = ''
+    const parent = {
+      postMessage: vi.fn(
+        (message: { token: string }, _targetOrigin: string) => {
+          requestedToken = message.token
+        }
+      ),
+    }
+
+    Object.defineProperty(window, 'parent', {
+      configurable: true,
+      value: parent,
+    })
+
+    try {
+      await importReplayScript()
+      expect(record).not.toHaveBeenCalled()
+
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: parent as unknown as Window,
+          data: { type: 'k6-replay-start', token: requestedToken },
+        })
+      )
+
+      const options = getRecordOptions()
+
+      expect(options.recordCrossOriginIframes).toBe(true)
+      expect(options.recordAfter).toBe('DOMContentLoaded')
+      expect(replayWindow.__K6_REPLAY_PAGE_ID__).toBeUndefined()
+      expect(replayWindow.__K6_DRAIN_EVENTS__).toBeUndefined()
+      expect(options.emit?.(createEvent(1))).toBeUndefined()
+    } finally {
+      if (parentDescriptor !== undefined) {
+        Object.defineProperty(window, 'parent', parentDescriptor)
+      } else {
+        Reflect.deleteProperty(window, 'parent')
+      }
+    }
+  })
+
+  it('retries its request when the parent becomes ready later', async () => {
+    const parentDescriptor = Object.getOwnPropertyDescriptor(window, 'parent')
+    const parent = { postMessage: vi.fn() }
+    Object.defineProperty(window, 'parent', {
+      configurable: true,
+      value: parent,
+    })
+
+    try {
+      await importReplayScript()
+      expect(parent.postMessage).toHaveBeenCalledTimes(1)
+
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: parent as unknown as Window,
+          data: { type: 'k6-replay-recheck' },
+        })
+      )
+
+      expect(parent.postMessage).toHaveBeenCalledTimes(2)
+      expect(record).not.toHaveBeenCalled()
+    } finally {
+      if (parentDescriptor !== undefined) {
+        Object.defineProperty(window, 'parent', parentDescriptor)
+      } else {
+        Reflect.deleteProperty(window, 'parent')
+      }
+    }
+  })
+
+  it('grants a child only after rrweb has serialized its owner', async () => {
+    const iframe = document.createElement('iframe')
+    document.body.append(iframe)
+    const child = iframe.contentWindow
+    if (child === null) throw new Error('missing child window')
+    const postMessage = vi.spyOn(child, 'postMessage')
+    const getId = vi.spyOn(record.mirror, 'getId')
+
+    try {
+      await importReplayScript()
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: child,
+          data: { type: 'k6-replay-request', token: 'child-document' },
+        })
+      )
+      expect(postMessage).not.toHaveBeenCalledWith(
+        { type: 'k6-replay-start', token: 'child-document' },
+        '*'
+      )
+
+      getId.mockReturnValue(1)
+      emitEvent(createEvent(1))
+
+      expect(postMessage).toHaveBeenCalledWith(
+        { type: 'k6-replay-start', token: 'child-document' },
+        '*'
+      )
+    } finally {
+      postMessage.mockRestore()
+      getId.mockRestore()
+      iframe.remove()
+    }
+  })
+
   it('records even when crypto.randomUUID is unavailable', async () => {
     // Insecure contexts (plain http pages) don't have crypto.randomUUID.
     // Shadow the prototype method with an own property and delete it after.
@@ -270,5 +401,113 @@ describe('session replay in-page script', () => {
 
     expect(replayWindow.__K6_DRAIN_EVENTS__).toBeUndefined()
     expect(vi.mocked(record)).not.toHaveBeenCalled()
+  })
+
+  // Prototype.js 1.6 (still served by legacy sites) predates native JSON
+  // and adds toJSON methods that return already-serialized text to the shared
+  // prototypes. JSON.stringify honors them, double-encoding every array and
+  // string, and the tracking server then rejects the whole batch: the replay
+  // shows up blank while the test itself passes.
+  describe('on a page that pollutes prototypes with toJSON', () => {
+    beforeEach(() => {
+      // What Prototype 1.6.0.3 does, reduced to the serialization behavior.
+      Object.defineProperty(Array.prototype, 'toJSON', {
+        value: function toJSON(this: unknown[]) {
+          return `[${this.map((item) => JSON.stringify(item)).join(', ')}]`
+        },
+        writable: true,
+        configurable: true,
+      })
+      // String pollution stays untouched by the drain: JSON.stringify only
+      // consults it for boxed strings, which never enter the event graph.
+      Object.defineProperty(String.prototype, 'toJSON', {
+        value: function toJSON(this: string) {
+          return `"${this.toString()}"`
+        },
+        writable: true,
+        configurable: true,
+      })
+    })
+
+    afterEach(() => {
+      Reflect.deleteProperty(Array.prototype, 'toJSON')
+      Reflect.deleteProperty(String.prototype, 'toJSON')
+    })
+
+    it('still serializes the batch as an array of events', async () => {
+      await importReplayScript()
+
+      emitEvent(createEvent(1, { text: 'typed into the page' }))
+
+      const batch = drainedBatch()
+
+      expect(Array.isArray(batch.events)).toBe(true)
+      expect(batch.events).toContainEqual(
+        createEvent(1, { text: 'typed into the page' })
+      )
+    })
+
+    it('leaves the page pollution in place after draining', async () => {
+      await importReplayScript()
+
+      drain()
+
+      // The page's own code relies on its patched prototypes, so the drain
+      // must put them back exactly as they were.
+      expect(
+        Object.getOwnPropertyDescriptor(Array.prototype, 'toJSON')
+      ).toBeDefined()
+      expect(
+        Object.getOwnPropertyDescriptor(String.prototype, 'toJSON')
+      ).toBeDefined()
+    })
+
+    // Prototype.js also replaces Array.from with a version that ignores the
+    // map function argument. rrweb inlines stylesheets with
+    // Array.from(rules, stringifyRule).join(''), which then joins raw CSSRule
+    // objects into "[object CSSStyleRule]..." and every replay renders
+    // unstyled. The script pins Array.from against later replacement.
+    it('keeps Array.from working when the page later replaces it', async () => {
+      await importReplayScript()
+
+      // Plain assignment like Prototype's `Array.from = $A`, replacing it
+      // with a version that drops the map function. Must neither throw nor
+      // take effect.
+      expect(() => {
+        Object.assign(Array, { from: () => [] })
+      }).not.toThrow()
+
+      expect(Array.from([1, 2], (value) => value * 2)).toEqual([2, 4])
+    })
+
+    // Self-hosted polyfill bundles install Array.from with an unconditional
+    // Object.defineProperty, which throws against a pin the page cannot
+    // reconfigure and leaves an uncaught TypeError on a page that only breaks
+    // while session replay is on. The polyfill takes the property over: an
+    // unstyled replay is a better outcome than a broken page.
+    it('lets the page redefine Array.from with defineProperty', async () => {
+      await importReplayScript()
+
+      const nativeFrom = Array.from
+      const polyfilled = () => []
+
+      try {
+        expect(() => {
+          Object.defineProperty(Array, 'from', {
+            value: polyfilled,
+            writable: true,
+            configurable: true,
+          })
+        }).not.toThrow()
+
+        expect(Array.from).toBe(polyfilled)
+      } finally {
+        Reflect.defineProperty(Array, 'from', {
+          value: nativeFrom,
+          writable: true,
+          configurable: true,
+        })
+      }
+    })
   })
 })
