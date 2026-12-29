@@ -5,17 +5,12 @@ import {
   refreshAndSaveTokens,
   rejectAssistantSession,
 } from './tokenRefresh'
+import type { AssistantTokenData } from './tokenStore'
 
 const { store, clearAssistantTokensMock } = vi.hoisted(() => ({
-  store: {
-    expiry: {} as Record<
-      string,
-      { expiresAt: number; refreshExpiresAt: number }
-    >,
-  },
+  store: { tokens: {} as Record<string, AssistantTokenData> },
   clearAssistantTokensMock: vi.fn(),
 }))
-import type { AssistantTokenData } from './tokenStore'
 
 vi.mock('./tokenStore', () => ({
   mapTokenResponse: (
@@ -35,22 +30,26 @@ vi.mock('./tokenStore', () => ({
   }),
   saveAssistantTokens: vi.fn(),
   clearAssistantTokens: clearAssistantTokensMock,
+  getAssistantTokens: (stackId: string) =>
+    Promise.resolve(store.tokens[stackId] ?? null),
   getAssistantTokenExpiry: (stackId: string) =>
-    Promise.resolve(store.expiry[stackId] ?? null),
+    Promise.resolve(store.tokens[stackId] ?? null),
 }))
+
+const validTokens: AssistantTokenData = {
+  accessToken: 'old-access',
+  refreshToken: 'old-refresh',
+  apiEndpoint: 'https://api.grafana.net',
+  expiresAt: Date.now() - 1000,
+  refreshExpiresAt: Date.now() + 86400_000,
+}
 
 describe('refreshAndSaveTokens', () => {
   const mockFetch = vi.fn()
-  const validTokens: AssistantTokenData = {
-    accessToken: 'old-access',
-    refreshToken: 'old-refresh',
-    apiEndpoint: 'https://api.grafana.net',
-    expiresAt: Date.now() - 1000,
-    refreshExpiresAt: Date.now() + 86400_000,
-  }
 
   beforeEach(() => {
     vi.clearAllMocks()
+    store.tokens = { '1': validTokens }
     vi.stubGlobal('fetch', mockFetch)
   })
 
@@ -115,6 +114,19 @@ describe('refreshAndSaveTokens', () => {
     expect(clearAssistantTokensMock).toHaveBeenCalledWith('1')
   })
 
+  it('keeps newer tokens that an overlapping refresh already saved', async () => {
+    store.tokens['1'] = { ...validTokens, refreshToken: 'new-refresh' }
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      text: () => Promise.resolve('invalid_grant'),
+    })
+
+    await expect(refreshAndSaveTokens('1', validTokens)).rejects.toThrow()
+
+    expect(clearAssistantTokensMock).not.toHaveBeenCalled()
+  })
+
   it('keeps the tokens when the refresh fails for a transient reason', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
@@ -130,7 +142,7 @@ describe('refreshAndSaveTokens', () => {
 
 describe('getAssistantConnection', () => {
   beforeEach(() => {
-    store.expiry = {}
+    store.tokens = {}
   })
 
   it('reports disconnected when no tokens are stored', async () => {
@@ -138,7 +150,8 @@ describe('getAssistantConnection', () => {
   })
 
   it('reports expired when the refresh token has run out', async () => {
-    store.expiry['1'] = {
+    store.tokens['1'] = {
+      ...validTokens,
       expiresAt: Date.now() - 86400_000,
       refreshExpiresAt: Date.now() - 1000,
     }
@@ -147,7 +160,8 @@ describe('getAssistantConnection', () => {
   })
 
   it('reports connected while the refresh token is still valid', async () => {
-    store.expiry['1'] = {
+    store.tokens['1'] = {
+      ...validTokens,
       expiresAt: Date.now() - 1000,
       refreshExpiresAt: Date.now() + 86400_000,
     }
@@ -157,37 +171,42 @@ describe('getAssistantConnection', () => {
 })
 
 describe('rejectAssistantSession', () => {
+  const liveTokens = { ...validTokens, expiresAt: Date.now() + 3600_000 }
+
   beforeEach(() => {
     vi.clearAllMocks()
-    store.expiry = {}
+    store.tokens = {}
   })
 
   it('drops tokens the server refused while they still look valid', async () => {
     // The case the stored expiry cannot see: an A2A 401 on a session whose
-    // refresh token has not run out locally.
-    store.expiry['1'] = {
-      expiresAt: Date.now() + 60_000,
-      refreshExpiresAt: Date.now() + 86400_000,
-    }
+    // tokens have not run out locally.
+    store.tokens['1'] = liveTokens
 
-    await rejectAssistantSession('1')
+    await rejectAssistantSession('1', 'old-access')
 
     expect(clearAssistantTokensMock).toHaveBeenCalledWith('1')
   })
 
-  it('leaves tokens alone when they already read as expired', async () => {
-    store.expiry['1'] = {
-      expiresAt: Date.now() - 86400_000,
-      refreshExpiresAt: Date.now() - 1000,
-    }
+  it('keeps tokens that replaced the refused one', async () => {
+    store.tokens['1'] = { ...liveTokens, accessToken: 'new-access' }
 
-    await rejectAssistantSession('1')
+    await rejectAssistantSession('1', 'old-access')
+
+    expect(clearAssistantTokensMock).not.toHaveBeenCalled()
+  })
+
+  it('keeps the session when only the access token ran out', async () => {
+    // A long run can outlive its access token while the refresh token is valid.
+    store.tokens['1'] = validTokens
+
+    await rejectAssistantSession('1', 'old-access')
 
     expect(clearAssistantTokensMock).not.toHaveBeenCalled()
   })
 
   it('does nothing when no tokens are stored', async () => {
-    await rejectAssistantSession('1')
+    await rejectAssistantSession('1', 'old-access')
 
     expect(clearAssistantTokensMock).not.toHaveBeenCalled()
   })

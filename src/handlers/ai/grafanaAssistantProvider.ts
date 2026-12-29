@@ -4,12 +4,9 @@ import type {
 } from '@ai-sdk/provider'
 import log from 'electron-log/main'
 
+import { assertResponseOk } from './a2a/assertResponseOk'
 import { sendTaskCancel } from './a2a/cancelTask'
-import {
-  type A2AConfig,
-  getA2AConfig,
-  rejectCurrentAssistantSession,
-} from './a2a/config'
+import { type A2AConfig, getA2AConfig } from './a2a/config'
 import { LOG_PREFIX } from './a2a/constants'
 import {
   type A2AJsonRpcRequest,
@@ -18,7 +15,6 @@ import {
   extractChatId,
   extractLatestUserText,
   extractToolResults,
-  safeResponseText,
 } from './a2a/helpers'
 import { sendRemoteToolResponse } from './a2a/remoteToolResponse'
 import { ActiveA2ASession } from './a2a/session'
@@ -199,9 +195,6 @@ export class GrafanaAssistantLanguageModel implements LanguageModelV2 {
   }
 }
 
-/** Statuses that mean the session was refused, not that the call went badly. */
-const REJECTED_STATUSES = [401, 403]
-
 async function fetchA2AReader(
   config: A2AConfig,
   body: A2AJsonRpcRequest,
@@ -218,17 +211,7 @@ async function fetchA2AReader(
     signal,
   })
 
-  if (!response.ok) {
-    const text = await safeResponseText(response)
-
-    // Only the status tells a refused session from a bad moment, so the
-    // decision to end it belongs here rather than with the error's reader.
-    if (REJECTED_STATUSES.includes(response.status)) {
-      await rejectCurrentAssistantSession()
-    }
-
-    throw new Error(`A2A request failed (${response.status}): ${text}`)
-  }
+  await assertResponseOk(response, config.bearerToken, 'A2A request failed')
 
   if (!response.body) {
     throw new Error('A2A response has no body')

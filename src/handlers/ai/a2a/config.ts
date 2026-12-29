@@ -34,13 +34,15 @@ export async function getCurrentStackUrl(): Promise<string> {
   return stack.url
 }
 
-/** Ends the session for whichever stack is selected. */
-export async function rejectCurrentAssistantSession(): Promise<void> {
+/** Ends the selected stack's session if the refused token belongs to it. */
+export async function rejectCurrentAssistantSession(
+  refusedAccessToken: string
+): Promise<void> {
   const profile = await getProfileData()
   const stackId = profile.profiles.currentStack
 
   if (stackId) {
-    await rejectAssistantSession(stackId)
+    await rejectAssistantSession(stackId, refusedAccessToken)
   }
 }
 

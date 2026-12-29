@@ -56,13 +56,20 @@ export async function getAssistantConnection(
 
 /**
  * The server refused this session, which the stored expiry cannot show on its
- * own. Drop the tokens so the connection stops reporting itself as live, unless
- * they already read as expired.
+ * own. Drop the tokens so the connection stops reporting itself as live. Keep
+ * them if they replaced the refused token, or if the access token only ran out
+ * during a long run and can still be refreshed.
  */
-export async function rejectAssistantSession(stackId: string): Promise<void> {
-  const expiry = await getAssistantTokenExpiry(stackId)
+export async function rejectAssistantSession(
+  stackId: string,
+  refusedAccessToken: string
+): Promise<void> {
+  const tokens = await getAssistantTokens(stackId)
 
-  if (!expiry || isRefreshTokenExpired(expiry)) {
+  if (
+    tokens?.accessToken !== refusedAccessToken ||
+    Date.now() >= tokens.expiresAt
+  ) {
     return
   }
 
@@ -97,8 +104,13 @@ export async function refreshAndSaveTokens(
 
     // A refused token never works again. Drop it so the session reads as gone
     // instead of leaving its stored expiry to claim the user is still signed in.
+    // An overlapping refresh may have saved newer tokens, so leave those alone.
     if (REFRESH_REJECTED_STATUSES.includes(response.status)) {
-      await clearAssistantTokens(stackId)
+      const stored = await getAssistantTokens(stackId)
+
+      if (stored?.refreshToken === tokens.refreshToken) {
+        await clearAssistantTokens(stackId)
+      }
     }
 
     throw new Error(

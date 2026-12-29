@@ -533,7 +533,9 @@ describe('GrafanaAssistantLanguageModel', () => {
         model.doStream(makeOptions('chat-reject', 'hello'))
       ).rejects.toThrow(/A2A request failed \(401\)/)
 
-      expect(vi.mocked(rejectCurrentAssistantSession)).toHaveBeenCalledOnce()
+      expect(vi.mocked(rejectCurrentAssistantSession)).toHaveBeenCalledWith(
+        'test-token'
+      )
     })
 
     it('keeps the session when the request fails for another reason', async () => {

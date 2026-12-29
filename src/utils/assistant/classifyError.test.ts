@@ -10,6 +10,7 @@ describe('classifyError', () => {
       'Assistant token refresh failed (401): Unauthorized',
       'A2A request failed (401): Unauthorized',
       'A2A request failed (403): Forbidden',
+      'Failed to send remote tool response (401): Unauthorized',
     ])('classifies "%s" as auth-expired', (message) => {
       expect(classifyError(message).category).toBe('auth-expired')
     })

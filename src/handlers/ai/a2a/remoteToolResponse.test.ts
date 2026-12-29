@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { A2ASessionConfig } from './config'
+import { type A2ASessionConfig, rejectCurrentAssistantSession } from './config'
 import { sendRemoteToolResponse } from './remoteToolResponse'
+
+vi.mock('./config', () => ({
+  rejectCurrentAssistantSession: vi.fn(() => Promise.resolve()),
+}))
 
 const config: A2ASessionConfig = {
   baseUrl: 'https://api.grafana.net/api/cli/v1/a2a',
@@ -20,6 +24,7 @@ describe('sendRemoteToolResponse', () => {
   const mockFetch = vi.fn()
 
   beforeEach(() => {
+    vi.mocked(rejectCurrentAssistantSession).mockClear()
     vi.stubGlobal('fetch', mockFetch)
   })
 
@@ -45,6 +50,20 @@ describe('sendRemoteToolResponse', () => {
     await expect(sendRemoteToolResponse(config, payload)).rejects.toThrow(
       'Failed to send remote tool response (500): Permission check failed'
     )
+    expect(rejectCurrentAssistantSession).not.toHaveBeenCalled()
+  })
+
+  it('ends the session when the server refuses the token', async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 401,
+      text: () => Promise.resolve('Unauthorized'),
+    })
+
+    await expect(sendRemoteToolResponse(config, payload)).rejects.toThrow(
+      'Failed to send remote tool response (401): Unauthorized'
+    )
+    expect(rejectCurrentAssistantSession).toHaveBeenCalledWith('test-token')
   })
 
   it('throws with fallback message when response body read fails', async () => {
