@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { UpdateFileReferencesResult } from '@/handlers/workspace/types'
 import { useActiveFilePath } from '@/hooks/useCurrentFile'
 import { getViewPath } from '@/routeMap'
+import { useGeneratorStore } from '@/store/generator'
 import { useStudioUIStore } from '@/store/ui'
 import { useToast } from '@/store/ui/useToast'
 import { StudioFile } from '@/types'
@@ -32,6 +33,9 @@ export function useRenameFile(file: StudioFile) {
   const activeFilePath = useActiveFilePath()
 
   const navigate = useNavigate()
+  const renameFileReferences = useGeneratorStore(
+    (state) => state.renameFileReferences
+  )
   const addFile = useStudioUIStore((state) => state.addFile)
   const removeFile = useStudioUIStore((state) => state.removeFile)
   const showToast = useToast()
@@ -85,9 +89,22 @@ export function useRenameFile(file: StudioFile) {
         updateResult,
       }
     },
-    onSuccess: (result, { newName }) => {
+    onSuccess: (result, { newName, onReferenced }) => {
       if (!result.renamed) {
         return
+      }
+
+      const newPath = path.join(path.dirname(file.path), newName)
+
+      // An open generator holds its own copy of the path, and may reference the
+      // file through a change that is not on disk yet. Saving would otherwise
+      // write the old path back.
+      if (onReferenced !== 'force') {
+        renameFileReferences({
+          oldPath: file.path,
+          newPath,
+          isSaved: result.updateResult?.failed === 0,
+        })
       }
 
       if (result.updateResult) {
@@ -100,7 +117,7 @@ export function useRenameFile(file: StudioFile) {
           })
         } else {
           showToast({
-            title: `Updated references in ${updated} files`,
+            title: `Updated references in ${updated} ${updated === 1 ? 'file' : 'files'}`,
             status: 'success',
           })
         }
@@ -109,7 +126,6 @@ export function useRenameFile(file: StudioFile) {
       // There's a slight delay between the add and remove callbacks being triggered,
       // causing the UI to flicker because it thinks the renamed file is actually
       // a new file. To prevent this, we optimistically update the file list.
-      const newPath = path.join(path.dirname(file.path), newName)
       const updatedFile = {
         ...file,
         path: newPath,

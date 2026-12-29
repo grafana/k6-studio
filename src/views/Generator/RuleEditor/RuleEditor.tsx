@@ -88,12 +88,18 @@ export function RuleEditor({ rule }: RuleEditorProps) {
     return () => subscription.unsubscribe()
   }, [watch, handleSubmit, onSubmit])
 
-  // Reset form when switching rules
+  const dataFileName =
+    rule.type === 'parameterization' && rule.value.type === 'dataFileValue'
+      ? rule.value.fileName
+      : undefined
+
+  // Reset form when switching rules or when the rule's data file changes, so the
+  // form does not submit the old path of a renamed file
   useEffect(() => {
     reset(rule)
     // TODO: fix infinite loop when including all dependencies
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rule.id])
+  }, [rule.id, dataFileName])
 
   return (
     <ScrollArea scrollbars="vertical">

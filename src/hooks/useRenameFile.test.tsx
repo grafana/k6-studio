@@ -5,12 +5,14 @@ import { useNavigate } from 'react-router-dom'
 import { vi, beforeEach, describe, it, expect } from 'vitest'
 
 import { useActiveFilePath } from '@/hooks/useCurrentFile'
+import { useGeneratorStore } from '@/store/generator'
 import { useStudioUIStore } from '@/store/ui'
 import { useToast } from '@/store/ui/useToast'
+import { createGeneratorData } from '@/test/factories/generator'
 import { StudioFile } from '@/types'
 import { AddToastPayload } from '@/types/toast'
 
-import { useRenameFile } from './useRenameFile'
+import { OnReferenced, useRenameFile } from './useRenameFile'
 
 vi.mock('react-router-dom', () => ({ useNavigate: vi.fn() }))
 vi.mock('@/store/ui/useToast', () => ({ useToast: vi.fn() }))
@@ -246,6 +248,86 @@ describe('useRenameFile', () => {
 
       expect(renameFile).toHaveBeenCalledWith(file, 'new-recording.har')
       expect(updateFileReferences).not.toHaveBeenCalled()
+    })
+  })
+  describe('open generator', () => {
+    const referencedBy = ['/generators/open.k6g']
+
+    async function rename(onReferenced?: OnReferenced) {
+      const { result } = renderHook(() => useRenameFile(file), {
+        wrapper: createWrapper(),
+      })
+
+      await act(async () => {
+        await result.current.mutateAsync({
+          newName: 'new-recording.har',
+          onReferenced,
+        })
+      })
+
+      return useGeneratorStore.getState()
+    }
+
+    beforeEach(() => {
+      getFileReferences.mockResolvedValue({ references: [], referencedBy })
+      updateFileReferences.mockResolvedValue({ updated: 1, failed: 0 })
+      useGeneratorStore
+        .getState()
+        .setGeneratorFile(createGeneratorData({ recordingPath: file.path }))
+    })
+
+    it('follows the rename so the next save does not restore the old path', async () => {
+      const { recordingPath, savedData } = await rename('update')
+
+      expect(recordingPath).toBe('/recordings/new-recording.har')
+      expect(savedData?.recordingPath).toBe('/recordings/new-recording.har')
+    })
+
+    it('keeps the saved path when the file on disk could not be updated', async () => {
+      updateFileReferences.mockResolvedValue({ updated: 0, failed: 1 })
+
+      const { recordingPath, savedData } = await rename('update')
+
+      expect(recordingPath).toBe('/recordings/new-recording.har')
+      expect(savedData?.recordingPath).toBe(file.path)
+    })
+
+    it('follows the rename when only an unsaved change references the file', async () => {
+      // The index reads files on disk, so it does not know about this reference.
+      getFileReferences.mockResolvedValue({ references: [], referencedBy: [] })
+
+      const { recordingPath } = await rename()
+
+      expect(recordingPath).toBe('/recordings/new-recording.har')
+    })
+
+    it('keeps the old path when the user renames without updating', async () => {
+      const { recordingPath } = await rename('force')
+
+      expect(recordingPath).toBe(file.path)
+    })
+  })
+
+  it('names a single updated file in the singular', async () => {
+    getFileReferences.mockResolvedValue({
+      references: [],
+      referencedBy: ['/generators/gen.k6g'],
+    })
+    updateFileReferences.mockResolvedValue({ updated: 1, failed: 0 })
+    const { result } = renderHook(() => useRenameFile(file), {
+      wrapper: createWrapper(),
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        newName: 'new-recording.har',
+        onReferenced: 'update',
+      })
+    })
+
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'Updated references in 1 file',
+      status: 'success',
     })
   })
 })

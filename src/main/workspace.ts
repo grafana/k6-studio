@@ -5,7 +5,7 @@ import {
   serializeGenerator,
 } from '@/handlers/generator/serialization'
 import { readFile, writeFile } from '@/utils/fs'
-import * as path from '@/utils/path'
+import { renameGeneratorReferences } from '@/utils/generatorReferences'
 
 import { getStudioFileFromPath } from './file'
 
@@ -17,31 +17,10 @@ function updateGeneratorReferences(
 ) {
   const generator = deserializeGenerator(filePath, data)
 
-  const updated = {
-    ...generator,
-    recordingPath: path.equal(generator.recordingPath, oldPath)
-      ? newPath
-      : generator.recordingPath,
-    testData: {
-      ...generator.testData,
-      files: generator.testData.files.map((file) => ({
-        ...file,
-        name: path.equal(file.name, oldPath) ? newPath : file.name,
-      })),
-    },
-    rules: generator.rules.map((rule) => {
-      if (
-        rule.type === 'parameterization' &&
-        rule.value.type === 'dataFileValue' &&
-        path.equal(rule.value.fileName, oldPath)
-      ) {
-        return { ...rule, value: { ...rule.value, fileName: newPath } }
-      }
-      return rule
-    }),
-  }
-
-  return serializeGenerator(filePath, updated)
+  return serializeGenerator(
+    filePath,
+    renameGeneratorReferences(generator, oldPath, newPath)
+  )
 }
 
 function updateReferencesInFile(

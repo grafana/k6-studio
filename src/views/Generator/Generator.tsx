@@ -14,16 +14,15 @@ import { useSaveFile } from '@/hooks/useSaveFile'
 import { useScriptPreview } from '@/hooks/useScriptPreview'
 import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt'
 import { getViewPath } from '@/routeMap'
-import { useGeneratorStore, selectGeneratorData } from '@/store/generator'
+import {
+  useGeneratorStore,
+  selectGeneratorData,
+  selectIsGeneratorDirty,
+} from '@/store/generator'
 import { useToast } from '@/store/ui/useToast'
 import { StudioFile, ProxyData } from '@/types'
-import { GeneratorFileData } from '@/types/generator'
 
-import {
-  useGeneratorLayout,
-  useIsGeneratorDirty,
-  useLoadHarFile,
-} from './Generator.hooks'
+import { useGeneratorLayout, useLoadHarFile } from './Generator.hooks'
 import { GeneratorControls } from './GeneratorControls'
 import { GeneratorTabs } from './GeneratorTabs'
 import { SetupWizard } from './SetupWizard'
@@ -62,9 +61,9 @@ export function Generator({ file, content }: GeneratorProps) {
   )
 
   const [selectedRequest, setSelectedRequest] = useState<ProxyData | null>(null)
-  const [savedData, setSavedData] = useState<GeneratorFileData>(content.data)
   const [setupSummary, setSetupSummary] = useState<string | null>(null)
 
+  const setSavedData = useGeneratorStore((store) => store.setSavedData)
   const setRecordingPath = useGeneratorStore((store) => store.setRecordingPath)
   const recordingPath = useGeneratorStore((store) => store.recordingPath)
 
@@ -124,7 +123,7 @@ export function Generator({ file, content }: GeneratorProps) {
 
   const isLoading = isLoadingRecording
 
-  const isDirty = useIsGeneratorDirty(savedData)
+  const isDirty = useGeneratorStore(selectIsGeneratorDirty)
   const isDirtyRef = useRef(isDirty)
 
   useEffect(() => {
