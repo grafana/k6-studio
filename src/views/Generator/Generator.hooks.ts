@@ -3,9 +3,8 @@ import log from 'electron-log/renderer'
 
 import { useDefaultLayout } from '@/components/primitives/ResizablePanel'
 import { useExportScript } from '@/hooks/useExportScript'
-import { selectGeneratorData, useGeneratorStore } from '@/store/generator'
+import { useGeneratorStore } from '@/store/generator'
 import { useToast } from '@/store/ui/useToast'
-import { GeneratorFileData } from '@/types/generator'
 import * as path from '@/utils/path'
 
 import {
@@ -55,19 +54,6 @@ export function useUpdateValueInGeneratorFile(filePath: string) {
       )
     },
   })
-}
-
-export function useIsGeneratorDirty(savedData: GeneratorFileData) {
-  const generatorState = useGeneratorStore(selectGeneratorData)
-
-  // Comparing data without `scriptName`, which is saved to disk in the background
-  // and should not be considered as a change
-  const { scriptName: _, ...generatorStateData } = generatorState
-  const { scriptName: __, ...savedFileData } = savedData
-
-  // Convert to JSON instead of doing deep equal to remove
-  // `property: undefined` values
-  return JSON.stringify(generatorStateData) !== JSON.stringify(savedFileData)
 }
 
 export function useScriptExport(generatorFilePath: string) {

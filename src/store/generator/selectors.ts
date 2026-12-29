@@ -79,6 +79,21 @@ export function selectGeneratorData(state: GeneratorStore): GeneratorFileData {
   }
 }
 
+export function selectIsGeneratorDirty(state: GeneratorStore) {
+  if (state.savedData === null) {
+    return false
+  }
+
+  // Comparing data without `scriptName`, which is saved to disk in the background
+  // and should not be considered as a change
+  const { scriptName: _, ...currentData } = selectGeneratorData(state)
+  const { scriptName: __, ...savedData } = state.savedData
+
+  // Convert to JSON instead of doing deep equal to remove
+  // `property: undefined` values
+  return JSON.stringify(currentData) !== JSON.stringify(savedData)
+}
+
 function selectLoadProfile({
   executor,
   stages,

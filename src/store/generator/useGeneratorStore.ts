@@ -3,8 +3,10 @@ import { immer } from 'zustand/middleware/immer'
 
 import { ProxyData } from '@/types'
 import { GeneratorFileData } from '@/types/generator'
+import { renameGeneratorReferences } from '@/utils/generatorReferences'
 import { exhaustive } from '@/utils/typescript'
 
+import { selectGeneratorData } from './selectors'
 import {
   createRecordingSlice,
   createRulesSlice,
@@ -15,7 +17,15 @@ import {
   TestDataStore,
   TestOptionsStore,
 } from './slices'
+import { createSavedDataSlice, SavedDataStore } from './slices/savedData'
 import { createScriptDataSlice, ScriptDataStore } from './slices/script'
+
+interface RenamedReference {
+  oldPath: string
+  newPath: string
+  /** Whether the generator file on disk already points at the new path. */
+  isSaved: boolean
+}
 
 export interface GeneratorStore
   extends
@@ -23,7 +33,10 @@ export interface GeneratorStore
     RulesSliceStore,
     TestDataStore,
     TestOptionsStore,
-    ScriptDataStore {
+    ScriptDataStore,
+    SavedDataStore {
+  /** Keeps the open generator pointing at a renamed file, unsaved edits included. */
+  renameFileReferences: (reference: RenamedReference) => void
   setGeneratorFile: (
     generatorFile: GeneratorFileData,
     recording?: ProxyData[]
@@ -38,17 +51,41 @@ export const useGeneratorStore = create<GeneratorStore>()(
     ...createTestDataSlice(set, ...rest),
     ...createTestOptionsSlice(set, ...rest),
     ...createScriptDataSlice(set, ...rest),
-    setGeneratorFile: ({
-      options: { thinkTime, loadProfile, thresholds, cloud },
-      testData: { variables, files },
-      recordingPath,
-      rules,
-      allowlist,
-      includeStaticAssets,
-      scriptName,
-      wizardUsed,
-    }) =>
+    ...createSavedDataSlice(set, ...rest),
+    renameFileReferences: ({ oldPath, newPath, isSaved }) =>
       set((state) => {
+        const { recordingPath, testData, rules } = renameGeneratorReferences(
+          selectGeneratorData(state),
+          oldPath,
+          newPath
+        )
+
+        state.recordingPath = recordingPath
+        state.files = testData.files
+        state.rules = rules
+
+        if (isSaved && state.savedData !== null) {
+          state.savedData = renameGeneratorReferences(
+            state.savedData,
+            oldPath,
+            newPath
+          )
+        }
+      }),
+    setGeneratorFile: (generatorFile) =>
+      set((state) => {
+        const {
+          options: { thinkTime, loadProfile, thresholds, cloud },
+          testData: { variables, files },
+          recordingPath,
+          rules,
+          allowlist,
+          includeStaticAssets,
+          scriptName,
+          wizardUsed,
+        } = generatorFile
+
+        state.savedData = generatorFile
         state.selectedRuleId = null
         // options
         state.sleepType = thinkTime.sleepType
