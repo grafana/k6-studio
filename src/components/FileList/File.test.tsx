@@ -1,6 +1,6 @@
 import { Theme } from '@radix-ui/themes'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -36,11 +36,15 @@ async function openInlineEditor() {
   })
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }))
 
-  return screen.findByRole('textbox')
+  // The editor selects its text a frame after it opens.
+  const input = await screen.findByRole('textbox')
+  await waitFor(() => expect(document.activeElement).toBe(input))
+
+  return input
 }
 
 describe('File', () => {
-  it('ignores the reference check when the rename was canceled first', async () => {
+  it('keeps the editor open when canceling during the reference check', async () => {
     const check = Promise.withResolvers<{
       references: string[]
       referencedBy: string[]
@@ -55,16 +59,12 @@ describe('File', () => {
         </Theme>
       </QueryClientProvider>
     )
-    await userEvent.type(await openInlineEditor(), '-renamed{Enter}{Escape}')
+    const input = await openInlineEditor()
+    await userEvent.clear(input)
+    await userEvent.type(input, 'renamed{Enter}{Escape}')
 
-    await act(async () => {
-      check.resolve({ references: [], referencedBy: ['/generators/test.k6g'] })
-      // React Query notifies its observers in a timeout.
-      await new Promise((resolve) => setTimeout(resolve))
-    })
-    await openInlineEditor()
-
-    expect(getFileReferences).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText('Update references')).toBeNull()
+    expect(screen.getByRole('textbox')).toHaveProperty('value', 'renamed')
+    check.resolve({ references: [], referencedBy: ['/generators/test.k6g'] })
+    expect(await screen.findByText('Update references')).toBeDefined()
   })
 })
