@@ -3,7 +3,10 @@ import { render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { AssistantAuthStatus } from '@/handlers/ai/a2a/assistantAuth'
+import type {
+  AssistantAuthResult,
+  AssistantAuthStatus,
+} from '@/handlers/ai/a2a/assistantAuth'
 import type { useStackHealth } from '@/hooks/useStackHealth'
 
 import { AssistantAuthGate } from './AssistantAuthGate'
@@ -17,7 +20,13 @@ const { useAssistantAuthStatusMock, useStackHealthMock, signInMock } =
   vi.hoisted(() => ({
     useAssistantAuthStatusMock: vi.fn<() => AuthStatusQuery>(),
     useStackHealthMock: vi.fn<() => ReturnType<typeof useStackHealth>>(),
-    signInMock: vi.fn(),
+    signInMock:
+      vi.fn<
+        (
+          variables: undefined,
+          options: { onSuccess: (result: AssistantAuthResult) => void }
+        ) => void
+      >(),
   }))
 
 vi.mock('@/hooks/useAssistantAuth', () => ({
@@ -56,10 +65,10 @@ beforeEach(() => {
   })
 })
 
-function renderGate() {
+function renderGate(onConnected?: () => void) {
   return render(
     <Theme>
-      <AssistantAuthGate>
+      <AssistantAuthGate onConnected={onConnected}>
         <div data-testid="wizard-content" />
       </AssistantAuthGate>
     </Theme>
@@ -113,6 +122,30 @@ describe('AssistantAuthGate (expired session)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
 
     expect(signInMock).toHaveBeenCalledOnce()
+  })
+
+  it('reports a finished sign-in to its host', async () => {
+    const onConnected = vi.fn()
+    signInMock.mockImplementation((_, { onSuccess }) =>
+      onSuccess({ type: 'authenticated' })
+    )
+    renderGate(onConnected)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
+
+    expect(onConnected).toHaveBeenCalledOnce()
+  })
+
+  it('does not report a cancelled sign-in', async () => {
+    const onConnected = vi.fn()
+    signInMock.mockImplementation((_, { onSuccess }) =>
+      onSuccess({ type: 'aborted' })
+    )
+    renderGate(onConnected)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
+
+    expect(onConnected).not.toHaveBeenCalled()
   })
 })
 

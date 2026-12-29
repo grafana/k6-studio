@@ -167,10 +167,8 @@ describe('useStepAgent', () => {
 
   it('re-checks auth when the session expired mid-run', () => {
     agentMock.status = 'error'
-    // What getA2AConfig surfaces once the refresh has failed. The throw inside
-    // refreshAndSaveTokens never reaches the renderer.
     agentMock.error = new Error(
-      'Not authenticated with Grafana Assistant. Please connect to Grafana Assistant first.'
+      'Assistant token refresh failed (401): Unauthorized'
     )
 
     renderWizard()

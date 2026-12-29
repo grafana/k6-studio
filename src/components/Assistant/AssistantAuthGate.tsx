@@ -20,13 +20,18 @@ import { StackWakePrompt } from './StackWakePrompt'
 interface AssistantAuthGateProps {
   /** Rendered once the user is signed in, connected, and the stack is ready. */
   children: ReactNode
+  /** Called when the user finishes connecting to the assistant from this gate. */
+  onConnected?: () => void
 }
 
 /**
  * Gates assistant features behind the Grafana Cloud sign-in, assistant
  * connection, and stack-health checks, walking the user through each step.
  */
-export function AssistantAuthGate({ children }: AssistantAuthGateProps) {
+export function AssistantAuthGate({
+  children,
+  onConnected,
+}: AssistantAuthGateProps) {
   const { data: authStatus, isLoading } = useAssistantAuthStatus()
   const [isCloudSigningIn, setIsCloudSigningIn] = useState(false)
   const signIn = useAssistantSignIn()
@@ -39,6 +44,16 @@ export function AssistantAuthGate({ children }: AssistantAuthGateProps) {
   const handleSignUpClick = () => {
     window.studio.app.trackEvent({
       event: UsageEventName.TestSetupWizardSignUpClicked,
+    })
+  }
+
+  const handleConnect = () => {
+    signIn.mutate(undefined, {
+      onSuccess: (result) => {
+        if (result.type === 'authenticated') {
+          onConnected?.()
+        }
+      },
     })
   }
 
@@ -119,11 +134,7 @@ export function AssistantAuthGate({ children }: AssistantAuthGateProps) {
       <GateLayout>
         <GateIcon />
         <GateHeading title={title} description={description} />
-        <Button
-          size="3"
-          css={{ width: '100%' }}
-          onClick={() => signIn.mutate()}
-        >
+        <Button size="3" css={{ width: '100%' }} onClick={handleConnect}>
           <LinkIcon />
           {action}
         </Button>
@@ -142,7 +153,7 @@ export function AssistantAuthGate({ children }: AssistantAuthGateProps) {
   return <StackHealthGate>{children}</StackHealthGate>
 }
 
-function StackHealthGate({ children }: AssistantAuthGateProps) {
+function StackHealthGate({ children }: PropsWithChildren) {
   const { isStackReady, captchaUrl } = useStackHealth(true)
 
   if (captchaUrl) {

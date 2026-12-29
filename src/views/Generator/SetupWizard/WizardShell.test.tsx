@@ -1,14 +1,21 @@
 import { Theme } from '@radix-ui/themes'
 import { render, screen } from '@testing-library/react'
+import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { initialWizardState } from './state/reducer'
-import { SetupWizardProvider } from './state/SetupWizardContext'
+import { SetupWizardProvider, useSetupWizard } from './state/SetupWizardContext'
 import { WizardStep, StepState, WizardState } from './state/types'
 import { WizardShell } from './WizardShell'
 
 vi.mock('@/components/Assistant/AssistantAuthGate', () => ({
-  AssistantAuthGate: () => <div data-testid="auth-gate">gate</div>,
+  AssistantAuthGate: ({ onConnected }: { onConnected?: () => void }) => (
+    <div data-testid="auth-gate">
+      <button type="button" onClick={onConnected}>
+        finish-connecting
+      </button>
+    </div>
+  ),
 }))
 
 vi.mock('./steps/HostsStep/HostsStep', () => ({
@@ -34,9 +41,16 @@ function completed(): StepState {
   }
 }
 
+function StateProbe() {
+  const { state } = useSetupWizard()
+
+  return <div data-testid="hosts-status">{state.steps.hosts.status}</div>
+}
+
 function renderShell(
   activeStep: WizardStep,
-  completedSteps: WizardStep[] = []
+  completedSteps: WizardStep[] = [],
+  stepStates: Partial<WizardState['steps']> = {}
 ) {
   const state: WizardState = {
     ...initialWizardState,
@@ -44,7 +58,7 @@ function renderShell(
     activeStep,
     steps: completedSteps.reduce(
       (steps, step) => ({ ...steps, [step]: completed() }),
-      { ...initialWizardState.steps }
+      { ...initialWizardState.steps, ...stepStates }
     ),
   }
 
@@ -52,6 +66,7 @@ function renderShell(
     <Theme>
       <SetupWizardProvider initialState={state}>
         <WizardShell {...shellProps} />
+        <StateProbe />
       </SetupWizardProvider>
     </Theme>
   )
@@ -79,5 +94,24 @@ describe('WizardShell', () => {
 
     expect(screen.getByTestId('run-test-step')).toBeDefined()
     expect(screen.queryByTestId('auth-gate')).toBeNull()
+  })
+  it('sends an interrupted step back to its auto-start once reconnected', async () => {
+    renderShell('hosts', [], { hosts: { status: 'aborted' } })
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'finish-connecting' })
+    )
+
+    expect(screen.getByTestId('hosts-status').textContent).toBe('not-started')
+  })
+
+  it('keeps a completed step when the user reconnects', async () => {
+    renderShell('hosts', ['hosts'])
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'finish-connecting' })
+    )
+
+    expect(screen.getByTestId('hosts-status').textContent).toBe('completed')
   })
 })

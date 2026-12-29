@@ -5,7 +5,6 @@ import { LOG_PREFIX } from './constants'
 import { safeResponseText } from './helpers'
 import {
   type AssistantTokenData,
-  clearAssistantTokens,
   getAssistantTokenExpiry,
   getAssistantTokens,
   mapTokenResponse,
@@ -55,9 +54,26 @@ export async function getAssistantConnection(
 }
 
 /**
+ * Marks a refused session as expired. The stored tokens stay behind so the user
+ * is asked to reconnect, not to connect for the first time.
+ */
+function expireSession(
+  stackId: string,
+  tokens: AssistantTokenData
+): Promise<void> {
+  log.info(LOG_PREFIX, 'Expiring refused assistant session for stack', stackId)
+
+  return saveAssistantTokens(stackId, {
+    ...tokens,
+    expiresAt: 0,
+    refreshExpiresAt: 0,
+  })
+}
+
+/**
  * The server refused this session, which the stored expiry cannot show on its
- * own. Drop the tokens so the connection stops reporting itself as live. Keep
- * them if they replaced the refused token, or if the access token only ran out
+ * own. Expire it so the connection stops reporting itself as live. Keep it if
+ * its tokens replaced the refused one, or if the access token only ran out
  * during a long run and can still be refreshed.
  */
 export async function rejectAssistantSession(
@@ -73,9 +89,7 @@ export async function rejectAssistantSession(
     return
   }
 
-  log.info(LOG_PREFIX, 'Dropping refused assistant session for stack', stackId)
-
-  await clearAssistantTokens(stackId)
+  await expireSession(stackId, tokens)
 }
 
 export async function refreshAndSaveTokens(
@@ -102,14 +116,14 @@ export async function refreshAndSaveTokens(
   if (!response.ok) {
     const text = await safeResponseText(response)
 
-    // A refused token never works again. Drop it so the session reads as gone
-    // instead of leaving its stored expiry to claim the user is still signed in.
+    // A refused token never works again. Expire the session instead of leaving
+    // its stored expiry to claim the user is still signed in.
     // An overlapping refresh may have saved newer tokens, so leave those alone.
     if (REFRESH_REJECTED_STATUSES.includes(response.status)) {
       const stored = await getAssistantTokens(stackId)
 
       if (stored?.refreshToken === tokens.refreshToken) {
-        await clearAssistantTokens(stackId)
+        await expireSession(stackId, stored)
       }
     }
 
@@ -126,6 +140,10 @@ export async function refreshAndSaveTokens(
   return refreshedTokens
 }
 
+/**
+ * Returns null only when no usable tokens are stored. A failed refresh throws,
+ * so the caller can tell an outage from a session that has to be renewed.
+ */
 export async function getValidAssistantTokens(
   stackId: string
 ): Promise<AssistantTokenData | null> {
@@ -147,6 +165,6 @@ export async function getValidAssistantTokens(
       return tokens
     }
 
-    return null
+    throw error
   }
 }

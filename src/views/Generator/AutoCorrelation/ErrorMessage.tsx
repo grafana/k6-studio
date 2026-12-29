@@ -34,8 +34,8 @@ export function ErrorMessage({
         onRetry,
         onReset,
         onClose,
-        // The main process already dropped the tokens if the server refused
-        // them, so re-reading the status lands on the right prompt.
+        // The main process already expired the session if the server refused
+        // it, so re-reading the status lands on the right prompt.
         onReconnect: () => {
           void invalidateAssistantAuthStatus()
           onReset()

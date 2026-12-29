@@ -81,7 +81,7 @@ describe('ErrorMessage', () => {
   })
 
   it('re-reads the auth status when reconnecting', async () => {
-    // The main process drops the tokens when the server refuses them, so the
+    // The main process expires the session when the server refuses it, so the
     // refreshed status is what sends the user to the right prompt.
     render(
       <ErrorMessage

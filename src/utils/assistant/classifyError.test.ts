@@ -7,6 +7,7 @@ describe('classifyError', () => {
     it.each([
       'Not authenticated with Grafana Assistant. Please connect to Grafana Assistant first.',
       'Assistant refresh token has expired. Please re-authenticate with Grafana Assistant.',
+      'Assistant token refresh failed (400): invalid_grant',
       'Assistant token refresh failed (401): Unauthorized',
       'A2A request failed (401): Unauthorized',
       'A2A request failed (403): Forbidden',
@@ -15,11 +16,13 @@ describe('classifyError', () => {
       expect(classifyError(message).category).toBe('auth-expired')
     })
 
-    it('classifies "A2A request failed (500)" as unknown', () => {
-      const result = classifyError(
-        'A2A request failed (500): Internal server error'
-      )
-      expect(result.category).toBe('unknown')
+    it.each([
+      'A2A request failed (500): Internal server error',
+      'Assistant token refresh failed (500): Internal server error',
+      // The server's own words must not decide whether the session is over.
+      'Assistant token refresh failed (503): could not refresh token',
+    ])('classifies "%s" as unknown', (message) => {
+      expect(classifyError(message).category).toBe('unknown')
     })
   })
 

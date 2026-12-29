@@ -54,9 +54,18 @@ interface WizardShellProps {
 }
 
 export function WizardShell(props: WizardShellProps) {
-  const { state } = useSetupWizard()
+  const { state, dispatch } = useSetupWizard()
+  const { activeStep } = state
 
-  const step = <ActiveStep stepId={state.activeStep} {...props} />
+  // Reconnecting is the user's go-ahead to continue, so an interrupted step
+  // goes back to its auto-start instead of asking them to run it again.
+  const handleConnected = () => {
+    if (state.steps[activeStep].status === 'aborted') {
+      dispatch({ type: 'stepRunReset', stepId: activeStep })
+    }
+  }
+
+  const step = <ActiveStep stepId={activeStep} {...props} />
 
   return (
     <Flex direction="column" flexGrow="1" css={{ minHeight: 0 }}>
@@ -66,10 +75,12 @@ export function WizardShell(props: WizardShellProps) {
             assistant connection, stack health) runs here so it is only hit
             after the user commits to guided setup. The run-test step talks to
             the cloud directly and does not need it. */}
-        {state.activeStep === 'runTest' ? (
+        {activeStep === 'runTest' ? (
           step
         ) : (
-          <AssistantAuthGate>{step}</AssistantAuthGate>
+          <AssistantAuthGate onConnected={handleConnected}>
+            {step}
+          </AssistantAuthGate>
         )}
       </Flex>
     </Flex>
