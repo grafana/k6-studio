@@ -79,7 +79,11 @@ function RenameFileDialog({ file }: RenameFileDialogProps) {
     newName: string
     references: string[]
   } | null>(null)
-  const { mutate: renameFile, isPending } = useRenameFile(file)
+  const {
+    mutate: renameFile,
+    reset: ignoreRenameResult,
+    isPending,
+  } = useRenameFile(file)
 
   const fileExtension = path.extname(file.fileName)
   const confirmedRef = useRef(false)
@@ -159,8 +163,14 @@ function RenameFileDialog({ file }: RenameFileDialogProps) {
       <Popover.Root
         open={isOpen}
         onOpenChange={(open) => {
-          if (pendingRename === null) {
-            setIsOpen(open)
+          if (pendingRename !== null) {
+            return
+          }
+
+          setIsOpen(open)
+
+          if (!open) {
+            ignoreRenameResult()
           }
         }}
       >

@@ -1,6 +1,6 @@
 import { Theme } from '@radix-ui/themes'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -62,6 +62,26 @@ describe('FileNameHeader', () => {
     expect(input).toHaveProperty('value', 'new-name')
     await waitFor(() => expect(document.activeElement).toBe(input))
     expect(renameFile).not.toHaveBeenCalled()
+  })
+
+  it('ignores the reference check when the rename was canceled first', async () => {
+    const check = Promise.withResolvers<{
+      references: string[]
+      referencedBy: string[]
+    }>()
+    getFileReferences.mockReturnValue(check.promise)
+    await openRenameEditor()
+    await userEvent.type(screen.getByRole('textbox'), '-renamed')
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await act(async () => {
+      check.resolve({ references: [], referencedBy: ['/generators/test.k6g'] })
+      // React Query notifies its observers in a timeout.
+      await new Promise((resolve) => setTimeout(resolve))
+    })
+
+    expect(screen.queryByText('Update references')).toBeNull()
   })
 
   it('disables confirmation while a referenced file is being renamed', async () => {

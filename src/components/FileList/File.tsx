@@ -104,7 +104,11 @@ function EditableFile({
   const hasEllipsis = useOverflowCheck(linkRef)
   const confirmedRef = useRef(false)
 
-  const { mutate: renameFile, isPending } = useRenameFile(file)
+  const {
+    mutate: renameFile,
+    reset: ignoreRenameResult,
+    isPending,
+  } = useRenameFile(file)
 
   const [pendingRename, setPendingRename] = useState<{
     newName: string
@@ -174,6 +178,7 @@ function EditableFile({
           value={file.displayName}
           onSave={handleSave}
           onCancel={() => {
+            ignoreRenameResult()
             setPendingRename(null)
             setEditMode(false)
           }}
