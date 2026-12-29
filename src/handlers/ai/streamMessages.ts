@@ -12,7 +12,11 @@ export async function streamMessages(
   response: StreamTextResponse,
   requestId: string
 ): Promise<void> {
-  const stream = response.toUIMessageStream({})
+  const stream = response.toUIMessageStream({
+    // The SDK hides error messages by default, but the renderer classifies them.
+    onError: (error) =>
+      error instanceof Error ? error.message : 'Unknown error',
+  })
 
   for await (const part of stream) {
     webContents.send(AiHandler.StreamChatChunk, {
