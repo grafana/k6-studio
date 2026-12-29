@@ -1,5 +1,62 @@
 # Changelog
 
+## [2.1.3](https://github.com/grafana/k6-studio/compare/v2.1.2...v2.1.3) (2026-11-12)
+
+
+### Bug Fixes
+
+* Patch remaining critical and high dependency CVEs ([#1404](https://github.com/grafana/k6-studio/issues/1404)) ([24bf7eb](https://github.com/grafana/k6-studio/commit/24bf7eb8a187eaf4c67bcc7c72f3cc5c1ef5b54b))
+* **security/high/:** update dependency electron to v42.11.16 [security] ([#1379](https://github.com/grafana/k6-studio/issues/1379)) ([392d4e8](https://github.com/grafana/k6-studio/commit/392d4e844ba0ae160b13ab33ade9ab39ddd22a2d))
+* **security/high/:** update dependency node-forge to v1.4.3 [security] ([#1398](https://github.com/grafana/k6-studio/issues/1398)) ([2fc68dc](https://github.com/grafana/k6-studio/commit/2fc68dc2c1a4b9f885d076a2ce0d2c19af8342f7))
+* **security/high/:** update dependency undici to v7.30.1 [security] ([#1396](https://github.com/grafana/k6-studio/issues/1396)) ([c07c33f](https://github.com/grafana/k6-studio/commit/c07c33fed9afee21a16488df19f8d62feefbe9ec))
+* **security/high/:** update dependency zod to v4.6.6 [security] ([#1395](https://github.com/grafana/k6-studio/issues/1395)) ([ecfee65](https://github.com/grafana/k6-studio/commit/ecfee65a9b6f45a0c1d15c30cf7a5bd44f3a374c))
+
+
+### Continuous Integration
+
+* Pin Linux release runner to Ubuntu 24.04 ([#1402](https://github.com/grafana/k6-studio/issues/1402)) ([ec0695c](https://github.com/grafana/k6-studio/commit/ec0695c334eec06945fd581c84cc72d875292a0c))
+
+## [2.1.2](https://github.com/grafana/k6-studio/compare/v2.1.1...v2.1.2) (2026-10-30)
+
+
+### Bug Fixes
+
+* Preserve Origin headers in recording and validation ([#1399](https://github.com/grafana/k6-studio/issues/1399)) ([eea0af0](https://github.com/grafana/k6-studio/commit/eea0af0521afa391893fc35900a49523fb123341))
+
+## [2.1.1](https://github.com/grafana/k6-studio/compare/v2.1.0...v2.1.1) (2026-10-22)
+
+
+### Bug Fixes
+
+* **assistant:** Handle wizard completion and rerun races ([#1394](https://github.com/grafana/k6-studio/issues/1394)) ([839648d](https://github.com/grafana/k6-studio/commit/839648dce9343de2334f3b800f61a0dab016f5fc))
+* **assistant:** Offer a way out when a hibernating stack needs a captcha ([#1362](https://github.com/grafana/k6-studio/issues/1362)) ([5d153f5](https://github.com/grafana/k6-studio/commit/5d153f50333d07a626dd149f83fb8ed84646f595))
+* clarify HTTP search scope tooltip ([#1367](https://github.com/grafana/k6-studio/issues/1367)) ([a4ea27b](https://github.com/grafana/k6-studio/commit/a4ea27bedf96bb4121eda35ddc6228becc3cabb5))
+* Debug session stays stuck at 'running' when script fails at runtime ([#1343](https://github.com/grafana/k6-studio/issues/1343)) ([4c27fc8](https://github.com/grafana/k6-studio/commit/4c27fc88a5864deaf923ef3b73d319d305781115))
+* Escape backslashes and quotes in correlation regex snippet codegen ([#1319](https://github.com/grafana/k6-studio/issues/1319)) ([5722dc8](https://github.com/grafana/k6-studio/commit/5722dc837f2ac0353b08625db18248282cdf6a41))
+* Recording and session replay break on legacy pages ([#1358](https://github.com/grafana/k6-studio/issues/1358)) ([ccb1482](https://github.com/grafana/k6-studio/commit/ccb148229303dab523f856ec3aee4a6ac288fd33))
+* **security/high/.github/workflows:** update dependency pnpm to v11.11.0 [security] ([#1368](https://github.com/grafana/k6-studio/issues/1368)) ([6dc34e8](https://github.com/grafana/k6-studio/commit/6dc34e8e1a4b722c19f9b35e796ff2ccb6cf7e8d))
+* **security/high/:** update dependency nanoid to v5.1.16 [security] ([#1354](https://github.com/grafana/k6-studio/issues/1354)) ([7236d29](https://github.com/grafana/k6-studio/commit/7236d299534da5b5709e57744097df62be53624f))
+* **security/high/:** update dependency undici to v7.29.0 [security] ([#1344](https://github.com/grafana/k6-studio/issues/1344)) ([8994fb8](https://github.com/grafana/k6-studio/commit/8994fb87bd8d5c77231aa436a8e6fb0d7f7940d8))
+* **security/medium/:** update dependency electron to v42.5.1 [security] ([#1350](https://github.com/grafana/k6-studio/issues/1350)) ([ea29f7b](https://github.com/grafana/k6-studio/commit/ea29f7b67a10dbeea3644f952c2dfcd4bed3abc2))
+* **security/medium/:** update dependency react-router-dom to v6.30.5 [security] ([#1360](https://github.com/grafana/k6-studio/issues/1360)) ([dab56af](https://github.com/grafana/k6-studio/commit/dab56afbc151e0bc19b57fcc0be8911735eca0a4))
+* **security/medium/:** update dependency undici to v7.29.1 [security] ([#1378](https://github.com/grafana/k6-studio/issues/1378)) ([5e5ad5f](https://github.com/grafana/k6-studio/commit/5e5ad5f57c505f2d316a66e8f35347a9b70b66d4))
+* **security/medium/:** update dependency vitest to v4.1.11 [security] ([#1371](https://github.com/grafana/k6-studio/issues/1371)) ([3a34c11](https://github.com/grafana/k6-studio/commit/3a34c11e2c6f04916b00098086529bf2d63c2c81))
+* **security:** Patch critical, high and medium CVEs ([#1363](https://github.com/grafana/k6-studio/issues/1363)) ([e454602](https://github.com/grafana/k6-studio/commit/e454602a112ed77ff6e1cec5802fb62e4a57129f))
+* surface settings fallback warnings ([#1365](https://github.com/grafana/k6-studio/issues/1365)) ([0c64a6e](https://github.com/grafana/k6-studio/commit/0c64a6e584c8766ad68f0f851238ad2a23eb9749))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#1374](https://github.com/grafana/k6-studio/issues/1374)) ([0ad7118](https://github.com/grafana/k6-studio/commit/0ad711898292de945f9da65e36e632dfca7eff8e))
+* **deps:** update azure/login action to v2.3.1 ([#1382](https://github.com/grafana/k6-studio/issues/1382)) ([2d8d7a5](https://github.com/grafana/k6-studio/commit/2d8d7a5b9640f6b90def0b95fc4e00c0e6d28ee0))
+* **deps:** update dependency typescript to v6.0.2 ([#1386](https://github.com/grafana/k6-studio/issues/1386)) ([e471d01](https://github.com/grafana/k6-studio/commit/e471d01800d5f2a348937544cf2a025ac1228e7d))
+* **deps:** update testing-library monorepo ([#1389](https://github.com/grafana/k6-studio/issues/1389)) ([dd709f2](https://github.com/grafana/k6-studio/commit/dd709f2e0defa543894f7b2f450d0d6eebea6b19))
+
+
+### Continuous Integration
+
+* Bump create-github-app-token to v0.3.1 ([#1364](https://github.com/grafana/k6-studio/issues/1364)) ([49ddf59](https://github.com/grafana/k6-studio/commit/49ddf5984fd6a8affda78e266b351e7416f8f058))
+
 ## [2.1.0](https://github.com/grafana/k6-studio/compare/v2.0.2...v2.1.0) (2026-08-11)
 
 
