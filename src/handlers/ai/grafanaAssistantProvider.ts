@@ -4,6 +4,7 @@ import type {
 } from '@ai-sdk/provider'
 import log from 'electron-log/main'
 
+import { assertResponseOk } from './a2a/assertResponseOk'
 import { sendTaskCancel } from './a2a/cancelTask'
 import { type A2AConfig, getA2AConfig } from './a2a/config'
 import { LOG_PREFIX } from './a2a/constants'
@@ -14,7 +15,6 @@ import {
   extractChatId,
   extractLatestUserText,
   extractToolResults,
-  safeResponseText,
 } from './a2a/helpers'
 import { sendRemoteToolResponse } from './a2a/remoteToolResponse'
 import { ActiveA2ASession } from './a2a/session'
@@ -211,10 +211,7 @@ async function fetchA2AReader(
     signal,
   })
 
-  if (!response.ok) {
-    const text = await safeResponseText(response)
-    throw new Error(`A2A request failed (${response.status}): ${text}`)
-  }
+  await assertResponseOk(response, config.bearerToken, 'A2A request failed')
 
   if (!response.body) {
     throw new Error('A2A response has no body')

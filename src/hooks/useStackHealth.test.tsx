@@ -16,7 +16,7 @@ const wakeStackMock = vi.fn<() => Promise<StackWakeResult>>()
 const stackUrl = 'https://mystack.grafana.net'
 
 const authStatusMock = vi.fn(() => ({
-  data: { authenticated: true, stackId: '1', stackName: 'my-stack' },
+  data: { connection: 'connected', stackId: '1', stackName: 'my-stack' },
 }))
 
 vi.mock('@/hooks/useAssistantAuth', () => ({
@@ -246,7 +246,7 @@ describe('useStackHealth', () => {
 
     unmount()
     authStatusMock.mockReturnValue({
-      data: { authenticated: true, stackId: '2', stackName: 'other-stack' },
+      data: { connection: 'connected', stackId: '2', stackName: 'other-stack' },
     })
     wakeStackMock.mockResolvedValue({ status: 'awake' })
 

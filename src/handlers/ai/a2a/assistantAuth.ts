@@ -24,12 +24,13 @@ import {
   type StackHealthStatus,
   type StackWakeResult,
 } from './stackHealth'
+import { getAssistantConnection } from './tokenRefresh'
 import {
   clearAssistantTokens,
-  hasAssistantTokens,
   mapTokenResponse,
   saveAssistantTokens,
 } from './tokenStore'
+import type { AssistantConnection } from './types'
 
 export type AssistantAuthResult =
   | { type: 'authenticated' }
@@ -37,7 +38,7 @@ export type AssistantAuthResult =
   | { type: 'aborted' }
 
 export interface AssistantAuthStatus {
-  authenticated: boolean
+  connection: AssistantConnection
   stackId: string | null
   stackName: string | null
 }
@@ -203,14 +204,13 @@ export function initialize() {
       const stackId = profile.profiles.currentStack
 
       if (!stackId) {
-        return { authenticated: false, stackId: null, stackName: null }
+        return { connection: 'disconnected', stackId: null, stackName: null }
       }
 
       const stack = profile.profiles.stacks[stackId]
-      const authenticated = await hasAssistantTokens(stackId)
 
       return {
-        authenticated,
+        connection: await getAssistantConnection(stackId),
         stackId,
         stackName: stack?.name ?? null,
       }

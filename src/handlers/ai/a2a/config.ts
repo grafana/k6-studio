@@ -1,6 +1,6 @@
 import { getProfileData } from '@/handlers/auth/fs'
 
-import { getValidAssistantTokens } from './tokenRefresh'
+import { getValidAssistantTokens, rejectAssistantSession } from './tokenRefresh'
 
 export interface A2AConfig {
   baseUrl: string
@@ -32,6 +32,18 @@ export async function getCurrentStackUrl(): Promise<string> {
   }
 
   return stack.url
+}
+
+/** Ends the selected stack's session if the refused token belongs to it. */
+export async function rejectCurrentAssistantSession(
+  refusedAccessToken: string
+): Promise<void> {
+  const profile = await getProfileData()
+  const stackId = profile.profiles.currentStack
+
+  if (stackId) {
+    await rejectAssistantSession(stackId, refusedAccessToken)
+  }
 }
 
 export async function getA2AConfig(): Promise<A2AConfig> {

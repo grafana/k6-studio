@@ -35,10 +35,10 @@ export function classifyError(message: string): AssistantErrorInfo {
   }
 
   if (
-    /request failed \((401|403)\)/i.test(message) ||
+    /(request failed|remote tool response) \((401|403)\)/i.test(message) ||
+    /token refresh failed \((400|401|403)\)/i.test(message) ||
     lowerMessage.includes('not authenticated') ||
-    lowerMessage.includes('refresh token') ||
-    lowerMessage.includes('token refresh failed')
+    lowerMessage.includes('refresh token has expired')
   ) {
     return { category: 'auth-expired', message }
   }

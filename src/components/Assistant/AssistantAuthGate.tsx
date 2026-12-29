@@ -14,29 +14,46 @@ import {
 import { useStackHealth } from '@/hooks/useStackHealth'
 import { UsageEventName } from '@/services/usageTracking/types'
 
+import { CONNECT_COPY } from './connectCopy'
 import { StackWakePrompt } from './StackWakePrompt'
 
 interface AssistantAuthGateProps {
   /** Rendered once the user is signed in, connected, and the stack is ready. */
   children: ReactNode
+  /** Called when the user finishes connecting to the assistant from this gate. */
+  onConnected?: () => void
 }
 
 /**
  * Gates assistant features behind the Grafana Cloud sign-in, assistant
  * connection, and stack-health checks, walking the user through each step.
  */
-export function AssistantAuthGate({ children }: AssistantAuthGateProps) {
+export function AssistantAuthGate({
+  children,
+  onConnected,
+}: AssistantAuthGateProps) {
   const { data: authStatus, isLoading } = useAssistantAuthStatus()
   const [isCloudSigningIn, setIsCloudSigningIn] = useState(false)
   const signIn = useAssistantSignIn()
 
+  const connection = authStatus?.connection ?? 'disconnected'
   const isSignedIn = !!authStatus?.stackId
-  const isAuthenticated = authStatus?.authenticated ?? false
-  const isAwaitingApproval = !isAuthenticated && signIn.isPending
+  const isConnected = connection === 'connected'
+  const isAwaitingApproval = !isConnected && signIn.isPending
 
   const handleSignUpClick = () => {
     window.studio.app.trackEvent({
       event: UsageEventName.TestSetupWizardSignUpClicked,
+    })
+  }
+
+  const handleConnect = () => {
+    signIn.mutate(undefined, {
+      onSuccess: (result) => {
+        if (result.type === 'authenticated') {
+          onConnected?.()
+        }
+      },
     })
   }
 
@@ -110,21 +127,16 @@ export function AssistantAuthGate({ children }: AssistantAuthGateProps) {
     )
   }
 
-  if (!isAuthenticated) {
+  if (!isConnected) {
+    const { title, description, action } = CONNECT_COPY[connection]
+
     return (
       <GateLayout>
         <GateIcon />
-        <GateHeading
-          title="Connect to Grafana Assistant"
-          description="Approve the connection so the Assistant can analyze your recording."
-        />
-        <Button
-          size="3"
-          css={{ width: '100%' }}
-          onClick={() => signIn.mutate()}
-        >
+        <GateHeading title={title} description={description} />
+        <Button size="3" css={{ width: '100%' }} onClick={handleConnect}>
           <LinkIcon />
-          Connect to Grafana Assistant
+          {action}
         </Button>
         {signIn.error && (
           <Callout.Root color="red" size="1">
@@ -141,7 +153,7 @@ export function AssistantAuthGate({ children }: AssistantAuthGateProps) {
   return <StackHealthGate>{children}</StackHealthGate>
 }
 
-function StackHealthGate({ children }: AssistantAuthGateProps) {
+function StackHealthGate({ children }: PropsWithChildren) {
   const { isStackReady, captchaUrl } = useStackHealth(true)
 
   if (captchaUrl) {

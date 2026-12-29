@@ -1,5 +1,6 @@
+import { assertResponseOk } from './assertResponseOk'
 import type { A2ASessionConfig } from './config'
-import { buildA2AHeaders, safeResponseText } from './helpers'
+import { buildA2AHeaders } from './helpers'
 
 type RemoteToolPayload = {
   requestId: string
@@ -16,10 +17,9 @@ export async function sendRemoteToolResponse(
     body: JSON.stringify(payload),
   })
 
-  if (!response.ok) {
-    const text = await safeResponseText(response)
-    throw new Error(
-      `Failed to send remote tool response (${response.status}): ${text}`
-    )
-  }
+  await assertResponseOk(
+    response,
+    config.bearerToken,
+    'Failed to send remote tool response'
+  )
 }

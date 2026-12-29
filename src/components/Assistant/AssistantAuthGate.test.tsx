@@ -3,7 +3,10 @@ import { render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { AssistantAuthStatus } from '@/handlers/ai/a2a/assistantAuth'
+import type {
+  AssistantAuthResult,
+  AssistantAuthStatus,
+} from '@/handlers/ai/a2a/assistantAuth'
 import type { useStackHealth } from '@/hooks/useStackHealth'
 
 import { AssistantAuthGate } from './AssistantAuthGate'
@@ -13,16 +16,24 @@ type AuthStatusQuery = {
   isLoading: boolean
 }
 
-const { useAssistantAuthStatusMock, useStackHealthMock } = vi.hoisted(() => ({
-  useAssistantAuthStatusMock: vi.fn<() => AuthStatusQuery>(),
-  useStackHealthMock: vi.fn<() => ReturnType<typeof useStackHealth>>(),
-}))
+const { useAssistantAuthStatusMock, useStackHealthMock, signInMock } =
+  vi.hoisted(() => ({
+    useAssistantAuthStatusMock: vi.fn<() => AuthStatusQuery>(),
+    useStackHealthMock: vi.fn<() => ReturnType<typeof useStackHealth>>(),
+    signInMock:
+      vi.fn<
+        (
+          variables: undefined,
+          options: { onSuccess: (result: AssistantAuthResult) => void }
+        ) => void
+      >(),
+  }))
 
 vi.mock('@/hooks/useAssistantAuth', () => ({
   useAssistantAuthStatus: () => useAssistantAuthStatusMock(),
   useAssistantSignIn: () => ({
     isPending: false,
-    mutate: vi.fn(),
+    mutate: signInMock,
     cancel: vi.fn(),
     error: null,
     verificationCode: null,
@@ -54,10 +65,10 @@ beforeEach(() => {
   })
 })
 
-function renderGate() {
+function renderGate(onConnected?: () => void) {
   return render(
     <Theme>
-      <AssistantAuthGate>
+      <AssistantAuthGate onConnected={onConnected}>
         <div data-testid="wizard-content" />
       </AssistantAuthGate>
     </Theme>
@@ -89,10 +100,59 @@ describe('AssistantAuthGate (signed out)', () => {
   })
 })
 
+describe('AssistantAuthGate (expired session)', () => {
+  beforeEach(() => {
+    useAssistantAuthStatusMock.mockReturnValue({
+      data: { connection: 'expired', stackId: '1', stackName: 'my-stack' },
+      isLoading: false,
+    })
+  })
+
+  it('asks the user to reconnect instead of gating on a first connection', () => {
+    renderGate()
+
+    expect(screen.getByText('Your session has expired')).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Reconnect' })).toBeDefined()
+    expect(screen.queryByTestId('wizard-content')).toBeNull()
+  })
+
+  it('reconnects through the same sign-in flow', async () => {
+    renderGate()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
+
+    expect(signInMock).toHaveBeenCalledOnce()
+  })
+
+  it('reports a finished sign-in to its host', async () => {
+    const onConnected = vi.fn()
+    signInMock.mockImplementation((_, { onSuccess }) =>
+      onSuccess({ type: 'authenticated' })
+    )
+    renderGate(onConnected)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
+
+    expect(onConnected).toHaveBeenCalledOnce()
+  })
+
+  it('does not report a cancelled sign-in', async () => {
+    const onConnected = vi.fn()
+    signInMock.mockImplementation((_, { onSuccess }) =>
+      onSuccess({ type: 'aborted' })
+    )
+    renderGate(onConnected)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
+
+    expect(onConnected).not.toHaveBeenCalled()
+  })
+})
+
 describe('AssistantAuthGate (hibernating stack)', () => {
   beforeEach(() => {
     useAssistantAuthStatusMock.mockReturnValue({
-      data: { authenticated: true, stackId: '1', stackName: 'my-stack' },
+      data: { connection: 'connected', stackId: '1', stackName: 'my-stack' },
       isLoading: false,
     })
   })
