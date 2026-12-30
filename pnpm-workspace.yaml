@@ -13,7 +13,7 @@ overrides:
   'esbuild': '^0.28.0'
   'nan': '^2.25.0'
   'basic-ftp': '^6.2.1'
-  'tar': '8.2.1'
+  'tar': '8.2.2'
   'dompurify': '^3.5.1'
   # CVE-2025-71330 requires the patched appdmg API below.
   'appdmg>image-size': '^2.0.3'
