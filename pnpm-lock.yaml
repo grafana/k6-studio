@@ -197,7 +197,7 @@ overrides:
   esbuild: ^0.28.0
   nan: ^2.25.0
   basic-ftp: ^6.2.1
-  tar: 8.1.8
+  tar: 8.2.1
   dompurify: ^3.5.1
   appdmg>image-size: ^2.0.3
   source-map-js: ^1.2.2
@@ -6393,8 +6393,8 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@8.1.8:
-    resolution: {integrity: sha512-VXHSeNtzzt82VTI7WeGKcCtH1KiYYYcGk6aghfJpVlIlqxzM6TV9oI7cgJede3gEOkUMDHXBQZ8vnvr7ztvSLw==}
+  tar@8.2.1:
+    resolution: {integrity: sha512-UEFA/1FvBZJDftJjqng+aNGmjCOno9kKg2dpKeXDFwn08CwPCfkPOsVj1ChABiMDs/BMPvRMo11KAsKAxh+C5A==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -7631,7 +7631,7 @@ snapshots:
       ora: 5.4.1
       read-binary-file-arch: 1.0.6(supports-color@8.1.1)
       semver: 7.8.6
-      tar: 8.1.8
+      tar: 8.2.1
       yargs: 17.7.3
     transitivePeerDependencies:
       - supports-color
@@ -12339,7 +12339,7 @@ snapshots:
       nopt: 10.0.1
       proc-log: 7.0.0
       semver: 7.8.6
-      tar: 8.1.8
+      tar: 8.2.1
       tinyglobby: 0.2.17
       undici: 8.14.1
       which: 7.0.0
@@ -13439,7 +13439,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.1.8: {}
+  tar@8.2.1: {}
 
   teex@1.0.1:
     dependencies:
